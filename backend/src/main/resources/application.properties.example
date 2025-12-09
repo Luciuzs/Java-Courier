@@ -1,0 +1,94 @@
+# ============================================
+# SPRING BOOT CONFIGURATION - EXAMPLE
+# ============================================
+# IMPORTANT: This is a template file!
+# 1. Copy this file as: application.properties
+# 2. Fill in your real credentials
+# 3. The real application.properties is in .gitignore
+# ============================================
+
+# ============================================
+# DATABASE CONFIGURATION
+# ============================================
+
+# MySQL Connection
+spring.datasource.url=jdbc:mysql://localhost:3306/food_delivery_system?useSSL=false&serverTimezone=UTC
+spring.datasource.username=YOUR_USERNAME_HERE
+spring.datasource.password=YOUR_PASSWORD_HERE
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+
+# JPA / Hibernate
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQL8Dialect
+spring.jpa.properties.hibernate.format_sql=true
+
+# ============================================
+# SERVER CONFIGURATION
+# ============================================
+
+server.port=8080
+server.servlet.context-path=/api
+
+# ============================================
+# LOGGING
+# ============================================
+
+logging.level.root=INFO
+logging.level.lt.vgtu.fooddelivery=DEBUG
+logging.level.org.hibernate.SQL=DEBUG
+logging.level.org.hibernate.type.descriptor.sql.BasicBinder=TRACE
+
+# ============================================
+# SECURITY / JWT
+# ============================================
+
+# JWT Secret Key (CHANGE THIS!)
+jwt.secret=YOUR_SECRET_KEY_HERE_MINIMUM_256_BITS_LONG
+jwt.expiration=86400000
+
+# BCrypt password encoding strength
+bcrypt.strength=10
+
+# ============================================
+# FILE UPLOAD
+# ============================================
+
+spring.servlet.multipart.max-file-size=10MB
+spring.servlet.multipart.max-request-size=10MB
+
+# File storage location (local development)
+file.upload-dir=./uploads
+
+# ============================================
+# CORS (for development)
+# ============================================
+
+cors.allowed-origins=http://localhost:3000,http://localhost:8081
+cors.allowed-methods=GET,POST,PUT,DELETE,OPTIONS
+cors.allowed-headers=*
+cors.allow-credentials=true
+
+# ============================================
+# EMAIL CONFIGURATION (Optional)
+# ============================================
+
+#spring.mail.host=smtp.gmail.com
+#spring.mail.port=587
+#spring.mail.username=YOUR_EMAIL@gmail.com
+#spring.mail.password=YOUR_APP_PASSWORD
+#spring.mail.properties.mail.smtp.auth=true
+#spring.mail.properties.mail.smtp.starttls.enable=true
+
+# ============================================
+# DEVELOPMENT vs PRODUCTION
+# ============================================
+
+# Active profile (dev, prod)
+spring.profiles.active=dev
+
+# Show error details (only for development!)
+server.error.include-message=always
+server.error.include-binding-errors=always
+server.error.include-stacktrace=on_param
+server.error.include-exception=true

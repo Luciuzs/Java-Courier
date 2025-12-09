@@ -1,0 +1,363 @@
+@startuml Maisto_Uzsakymo_Sistema_Klasiu_Diagrama
+
+' Stilius
+skinparam classAttributeIconSize 0
+skinparam backgroundColor #FFFFFF
+skinparam class {
+    BackgroundColor #E8F5E9
+    BorderColor #2E7D32
+    ArrowColor #1976D2
+}
+
+' Abstrakti bazinė User klasė
+abstract class User {
+    # id: int
+    # username: String
+    # passwordHash: String
+    # email: String
+    # phoneNumber: String
+    # registrationDate: Date
+    # isActive: boolean
+    # role: UserRole
+    --
+    + User(username, email, password)
+    + login(): boolean
+    + logout(): void
+    + updateProfile(): void
+    + changePassword(newPassword): void
+    + getId(): int
+    + getRole(): UserRole
+    {abstract} + getPermissions(): List<Permission>
+}
+
+enum UserRole {
+    ADMIN
+    RESTAURANT_OWNER
+    CUSTOMER
+    DRIVER
+}
+
+' Paveldėtos User klasės
+class Administrator {
+    - accessLevel: int
+    --
+    + Administrator(username, email, password)
+    + manageUsers(): void
+    + manageRestaurants(): void
+    + manageOrders(): void
+    + viewAllMessages(): void
+    + generateReports(): void
+    + resolveDisputes(): void
+    + getPermissions(): List<Permission>
+}
+
+class RestaurantOwner {
+    - restaurant: Restaurant
+    - businessLicense: String
+    --
+    + RestaurantOwner(username, email, password)
+    + addRestaurant(restaurant): void
+    + manageDishes(): void
+    + viewOrders(): void
+    + updateOrderStatus(orderId, status): void
+    + respondToReviews(): void
+    + getPermissions(): List<Permission>
+}
+
+class Customer {
+    - firstName: String
+    - lastName: String
+    - address: String
+    - loyaltyPoints: int
+    - orderHistory: List<Order>
+    --
+    + Customer(username, email, password)
+    + browseRestaurants(): List<Restaurant>
+    + placeOrder(order): void
+    + viewOrderHistory(): List<Order>
+    + addReview(review): void
+    + useLoyaltyPoints(): void
+    + getPermissions(): List<Permission>
+}
+
+class Driver {
+    - firstName: String
+    - lastName: String
+    - vehicleType: String
+    - vehicleNumber: String
+    - licenseNumber: String
+    - currentLocation: Location
+    - isAvailable: boolean
+    - completedDeliveries: int
+    --
+    + Driver(username, email, password)
+    + viewAvailableOrders(): List<Order>
+    + acceptOrder(orderId): void
+    + updateOrderStatus(orderId, status): void
+    + updateLocation(location): void
+    + completeDelivery(orderId): void
+    + getPermissions(): List<Permission>
+}
+
+' Restaurant klasė
+class Restaurant {
+    - id: int
+    - name: String
+    - description: String
+    - address: String
+    - phoneNumber: String
+    - email: String
+    - restaurantType: RestaurantType
+    - openingTime: Time
+    - closingTime: Time
+    - rating: double
+    - isActive: boolean
+    - owner: RestaurantOwner
+    - dishes: List<Dish>
+    - reviews: List<Review>
+    --
+    + Restaurant(name, address, owner)
+    + addDish(dish): void
+    + removeDish(dishId): void
+    + updateDish(dish): void
+    + getDishes(): List<Dish>
+    + calculateAverageRating(): double
+    + isOpen(): boolean
+    + acceptOrder(order): void
+}
+
+enum RestaurantType {
+    ITALIAN
+    CHINESE
+    JAPANESE
+    FAST_FOOD
+    CAFE
+    PIZZA
+    VEGETARIAN
+    OTHER
+}
+
+' Dish klasė
+class Dish {
+    - id: int
+    - name: String
+    - description: String
+    - basePrice: double
+    - category: DishCategory
+    - ingredients: String
+    - isAvailable: boolean
+    - preparationTime: int
+    - imageUrl: String
+    - restaurant: Restaurant
+    --
+    + Dish(name, basePrice, restaurant)
+    + calculatePrice(timeModifier): double
+    + setAvailability(available): void
+    + updatePrice(newPrice): void
+}
+
+enum DishCategory {
+    APPETIZER
+    MAIN_COURSE
+    DESSERT
+    DRINK
+    SIDE_DISH
+}
+
+' Order klasė
+class Order {
+    - id: int
+    - customer: Customer
+    - restaurant: Restaurant
+    - driver: Driver
+    - orderItems: List<OrderItem>
+    - totalPrice: double
+    - status: OrderStatus
+    - orderDate: DateTime
+    - deliveryAddress: String
+    - specialInstructions: String
+    - paymentMethod: PaymentMethod
+    - priceModifier: double
+    - loyaltyPointsUsed: int
+    - messages: List<Message>
+    --
+    + Order(customer, restaurant)
+    + addItem(dish, quantity): void
+    + removeItem(dishId): void
+    + calculateTotal(): double
+    + applyPriceModifier(modifier): void
+    + applyLoyaltyDiscount(points): void
+    + assignDriver(driver): void
+    + updateStatus(status): void
+    + getMessages(): List<Message>
+}
+
+enum OrderStatus {
+    PENDING
+    CONFIRMED
+    PREPARING
+    READY_FOR_PICKUP
+    PICKED_UP
+    IN_DELIVERY
+    COMPLETED
+    CANCELLED
+}
+
+enum PaymentMethod {
+    CASH
+    CARD
+    MOBILE_PAYMENT
+}
+
+' OrderItem klasė
+class OrderItem {
+    - id: int
+    - dish: Dish
+    - quantity: int
+    - priceAtOrder: double
+    - subtotal: double
+    --
+    + OrderItem(dish, quantity)
+    + calculateSubtotal(): double
+    + updateQuantity(quantity): void
+}
+
+' Message klasė
+class Message {
+    - id: int
+    - order: Order
+    - sender: User
+    - content: String
+    - timestamp: DateTime
+    - isRead: boolean
+    --
+    + Message(order, sender, content)
+    + markAsRead(): void
+}
+
+' Review klasė
+class Review {
+    - id: int
+    - reviewer: User
+    - reviewee: User
+    - restaurant: Restaurant
+    - order: Order
+    - rating: int
+    - comment: String
+    - reviewDate: DateTime
+    - response: String
+    --
+    + Review(reviewer, rating, comment)
+    + addResponse(response): void
+    + validateRating(): boolean
+}
+
+' PriceModifier klasė
+class PriceModifier {
+    - id: int
+    - name: String
+    - startTime: Time
+    - endTime: Time
+    - dayOfWeek: DayOfWeek
+    - modifierPercentage: double
+    - isActive: boolean
+    --
+    + PriceModifier(name, percentage)
+    + isApplicable(dateTime): boolean
+    + applyModifier(basePrice): double
+}
+
+' LoyaltyProgram klasė
+class LoyaltyProgram {
+    - id: int
+    - customer: Customer
+    - pointsBalance: int
+    - totalPointsEarned: int
+    - membershipLevel: MembershipLevel
+    --
+    + LoyaltyProgram(customer)
+    + addPoints(amount): void
+    + redeemPoints(amount): boolean
+    + calculatePointsFromOrder(orderTotal): int
+    + upgradeMembership(): void
+}
+
+enum MembershipLevel {
+    BRONZE
+    SILVER
+    GOLD
+    PLATINUM
+}
+
+' Location klasė
+class Location {
+    - latitude: double
+    - longitude: double
+    - address: String
+    - timestamp: DateTime
+    --
+    + Location(latitude, longitude)
+    + calculateDistance(other): double
+}
+
+' Ryšiai
+User <|-- Administrator
+User <|-- RestaurantOwner
+User <|-- Customer
+User <|-- Driver
+
+User "1" --> "1" UserRole : has
+
+RestaurantOwner "1" --> "1..*" Restaurant : owns
+Restaurant "1" --> "*" Dish : contains
+Restaurant "1" --> "*" Review : has
+
+Customer "1" --> "*" Order : places
+Customer "1" --> "0..1" LoyaltyProgram : participates
+
+Order "*" --> "1" Customer : belongs to
+Order "*" --> "1" Restaurant : from
+Order "1" --> "*" OrderItem : contains
+Order "*" --> "0..1" Driver : assigned to
+Order "1" --> "1" OrderStatus : has
+Order "1" --> "*" Message : contains
+Order "1" --> "0..*" Review : receives
+
+OrderItem "*" --> "1" Dish : references
+
+Driver "1" --> "1" Location : current location
+
+Message "*" --> "1" User : sent by
+Message "*" --> "1" Order : related to
+
+Review "*" --> "1" User : reviewer
+Review "*" --> "0..1" User : reviewee
+Review "*" --> "0..1" Restaurant : about
+Review "*" --> "1" Order : for
+
+PriceModifier "*" --> "*" Restaurant : applies to
+
+Dish "*" --> "1" DishCategory : categorized as
+Restaurant "1" --> "1" RestaurantType : type
+
+note right of PriceModifier
+  Dinaminės kainos pagal laiką
+  (Reikalavimas #13)
+end note
+
+note right of LoyaltyProgram
+  Bonus taškų sistema
+  (Reikalavimas #14)
+end note
+
+note right of User
+  Paveldėjimas ir roles
+  (Reikalavimas #2)
+end note
+
+note right of Message
+  Susirašinėjimas tarp
+  vartotojų (Reikalavimas #9)
+end note
+
+@enduml
