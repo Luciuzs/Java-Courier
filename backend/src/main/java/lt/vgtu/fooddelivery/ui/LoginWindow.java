@@ -26,15 +26,21 @@ public class LoginWindow {
     private final UserRepository userRepository;
     private final AdminDashboard adminDashboard;
     private final RestaurantOwnerDashboard restaurantOwnerDashboard;
+    private final CustomerDashboard customerDashboard;
+    private final DriverDashboard driverDashboard;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @Autowired
     public LoginWindow(UserRepository userRepository,
-                       @Lazy AdminDashboard adminDashboard,
-                       @Lazy RestaurantOwnerDashboard restaurantOwnerDashboard) {
+            @Lazy AdminDashboard adminDashboard,
+            @Lazy RestaurantOwnerDashboard restaurantOwnerDashboard,
+            @Lazy CustomerDashboard customerDashboard,
+            @Lazy DriverDashboard driverDashboard) {
         this.userRepository = userRepository;
         this.adminDashboard = adminDashboard;
         this.restaurantOwnerDashboard = restaurantOwnerDashboard;
+        this.customerDashboard = customerDashboard;
+        this.driverDashboard = driverDashboard;
     }
 
     public void show(Stage stage) {
@@ -74,7 +80,8 @@ public class LoginWindow {
         grid.add(loginButton, 1, 2);
         grid.add(messageLabel, 1, 3);
 
-        Label infoLabel = new Label("Test accounts:\nAdmin: admin / admin123\nOwner: pizzaowner / owner123");
+        Label infoLabel = new Label(
+                "Test accounts:\nAdmin: admin / admin123\nOwner: pizzaowner / owner123\nCustomer: customer1 / customer123\nDriver: driver1 / driver123");
         infoLabel.setStyle("-fx-text-fill: gray; -fx-font-size: 11px;");
 
         VBox layout = new VBox(20);
@@ -116,8 +123,14 @@ public class LoginWindow {
             } else if (user.getRole() == UserRole.RESTAURANT_OWNER) {
                 restaurantOwnerDashboard.show(new Stage(), user);
                 stage.close();
+            } else if (user.getRole() == UserRole.CUSTOMER) {
+                customerDashboard.show(new Stage(), user);
+                stage.close();
+            } else if (user.getRole() == UserRole.DRIVER) {
+                driverDashboard.show(new Stage(), user);
+                stage.close();
             } else {
-                messageLabel.setText("Šis vartotojo tipas neturi prieigos prie desktop aplikacijos!");
+                messageLabel.setText("Nežinomas vartotojo tipas!");
             }
         });
 

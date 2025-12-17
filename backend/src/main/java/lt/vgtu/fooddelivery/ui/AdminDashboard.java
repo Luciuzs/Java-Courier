@@ -13,9 +13,8 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import lt.vgtu.fooddelivery.model.*;
-import lt.vgtu.fooddelivery.repository.UserRepository;
+import lt.vgtu.fooddelivery.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.time.format.DateTimeFormatter;
@@ -25,12 +24,11 @@ import java.util.List;
 public class AdminDashboard {
 
     @Autowired
-    private UserRepository userRepository;
+    private UserService userService;
 
     @Autowired
     private LoginWindow loginWindow;
 
-    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private TableView<User> userTable;
     private ObservableList<User> userData;
     private DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
@@ -72,8 +70,7 @@ public class AdminDashboard {
                 filterLabel,
                 new Label("Rolė:"), roleFilter,
                 new Label("Statusas:"), statusFilter,
-                searchField, searchButton, resetButton
-        );
+                searchField, searchButton, resetButton);
 
         topBox.getChildren().addAll(titleLabel, filterBox);
         root.setTop(topBox);
@@ -101,24 +98,19 @@ public class AdminDashboard {
         phoneCol.setPrefWidth(120);
 
         TableColumn<User, String> roleCol = new TableColumn<>("Role");
-        roleCol.setCellValueFactory(cellData ->
-                new SimpleStringProperty(cellData.getValue().getRole().toString())
-        );
+        roleCol.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().getRole().toString()));
         roleCol.setPrefWidth(150);
 
         TableColumn<User, String> statusCol = new TableColumn<>("Status");
-        statusCol.setCellValueFactory(cellData ->
-                new SimpleStringProperty(cellData.getValue().getIsActive() ? "Aktyvus" : "Neaktyvus")
-        );
+        statusCol.setCellValueFactory(
+                cellData -> new SimpleStringProperty(cellData.getValue().getIsActive() ? "Aktyvus" : "Neaktyvus"));
         statusCol.setPrefWidth(100);
 
         TableColumn<User, String> registeredCol = new TableColumn<>("Registered");
-        registeredCol.setCellValueFactory(cellData ->
-                new SimpleStringProperty(
-                        cellData.getValue().getRegistrationDate() != null ?
-                                cellData.getValue().getRegistrationDate().format(dateFormatter) : ""
-                )
-        );
+        registeredCol.setCellValueFactory(cellData -> new SimpleStringProperty(
+                cellData.getValue().getRegistrationDate() != null
+                        ? cellData.getValue().getRegistrationDate().format(dateFormatter)
+                        : ""));
         registeredCol.setPrefWidth(140);
 
         userTable.getColumns().addAll(idCol, usernameCol, emailCol, phoneCol, roleCol, statusCol, registeredCol);
@@ -144,8 +136,7 @@ public class AdminDashboard {
 
         buttonBox.getChildren().addAll(
                 addButton, editButton, deleteButton, refreshButton,
-                new Label("    "), logoutButton
-        );
+                new Label("    "), logoutButton);
 
         root.setBottom(buttonBox);
 
@@ -153,8 +144,7 @@ public class AdminDashboard {
         searchButton.setOnAction(e -> filterUsers(
                 roleFilter.getValue(),
                 statusFilter.getValue(),
-                searchField.getText()
-        ));
+                searchField.getText()));
 
         resetButton.setOnAction(e -> {
             roleFilter.setValue("Visi");
@@ -200,7 +190,7 @@ public class AdminDashboard {
     }
 
     private void loadAllUsers() {
-        List<User> users = userRepository.findAll();
+        List<User> users = userService.getAllUsers();
         userData.clear();
         userData.addAll(users);
     }
@@ -211,9 +201,9 @@ public class AdminDashboard {
         // Filter by role
         if (!role.equals("Visi")) {
             UserRole userRole = UserRole.valueOf(role);
-            users = userRepository.findByRole(userRole);
+            users = userService.getUsersByRole(userRole);
         } else {
-            users = userRepository.findAll();
+            users = userService.getAllUsers();
         }
 
         // Filter by status
@@ -227,10 +217,8 @@ public class AdminDashboard {
         if (!search.isEmpty()) {
             String searchLower = search.toLowerCase();
             users = users.stream()
-                    .filter(u ->
-                            u.getUsername().toLowerCase().contains(searchLower) ||
-                                    (u.getEmail() != null && u.getEmail().toLowerCase().contains(searchLower))
-                    )
+                    .filter(u -> u.getUsername().toLowerCase().contains(searchLower) ||
+                            (u.getEmail() != null && u.getEmail().toLowerCase().contains(searchLower)))
                     .toList();
         }
 
@@ -272,19 +260,7 @@ public class AdminDashboard {
 
         dialog.getDialogPane().setContent(grid);
 
-        dialog.setResultConverter(dialogButton -> {
-            if (dialogButton == addButtonType) {
-                // This will be handled below
-                return null;
-            }
-            return null;
-        });
-
-        dialog.showAndWait().ifPresent(result -> {
-            // Create will be handled by button action
-        });
-
-        // Get the add button and add validation
+        // Get the add button and add action BEFORE showing dialog
         Button addBtn = (Button) dialog.getDialogPane().lookupButton(addButtonType);
         addBtn.setOnAction(e -> {
             String username = usernameField.getText().trim();
@@ -298,48 +274,38 @@ public class AdminDashboard {
                 return;
             }
 
-            if (userRepository.existsByUsername(username)) {
+            if (userService.getUserByUsername(username).isPresent()) {
                 showAlert("Vartotojas su tokiu username jau egzistuoja!");
                 return;
             }
 
-            // Create user based on role
-            User newUser;
-            switch (role) {
-                case ADMIN:
-                    newUser = new Administrator(username, email, passwordEncoder.encode(password));
-                    break;
-                case RESTAURANT_OWNER:
-                    newUser = new RestaurantOwner(username, email, passwordEncoder.encode(password));
-                    break;
-                case DRIVER:
-                    Driver driver = new Driver();
-                    driver.setUsername(username);
-                    driver.setEmail(email);
-                    driver.setPasswordHash(passwordEncoder.encode(password));
-                    driver.setFirstName(username);
-                    driver.setLastName("");
-                    newUser = driver;
-                    break;
-                case CUSTOMER:
-                default:
-                    Customer customer = new Customer();
-                    customer.setUsername(username);
-                    customer.setEmail(email);
-                    customer.setPasswordHash(passwordEncoder.encode(password));
-                    customer.setFirstName(username);
-                    customer.setLastName("");
-                    newUser = customer;
-                    break;
+            // Create user using UserService
+            try {
+                switch (role) {
+                    case ADMIN:
+                        userService.createAdministrator(username, email, password, phone, 1);
+                        break;
+                    case RESTAURANT_OWNER:
+                        userService.createRestaurantOwner(username, email, password, phone, "");
+                        break;
+                    case DRIVER:
+                        userService.createDriver(username, email, password, phone, username, "", "Car", "", "");
+                        break;
+                    case CUSTOMER:
+                    default:
+                        userService.createCustomer(username, email, password, phone, username, "", "");
+                        break;
+                }
+                loadAllUsers();
+                dialog.close();
+                showInfo("Vartotojas sėkmingai sukurtas!");
+            } catch (Exception ex) {
+                ex.printStackTrace(); // Print to console for debugging
+                showAlert("Klaida kuriant vartotoją: " + ex.getMessage() + "\n" + ex.getClass().getName());
             }
-            newUser.setPhoneNumber(phone);
-            newUser.setIsActive(true);
-
-            userRepository.save(newUser);
-            loadAllUsers();
-            dialog.close();
-            showInfo("Vartotojas sėkmingai sukurtas!");
         });
+
+        dialog.showAndWait();
     }
 
     private void showEditUserDialog(User user) {
@@ -371,12 +337,7 @@ public class AdminDashboard {
 
         Button saveBtn = (Button) dialog.getDialogPane().lookupButton(saveButtonType);
         saveBtn.setOnAction(e -> {
-            user.setEmail(emailField.getText().trim());
-            user.setPhoneNumber(phoneField.getText().trim());
-            user.setIsActive(activeCheckbox.isSelected());
-
-            userRepository.save(user);
-            loadAllUsers();
+            userService.updateUser(user.getId(), emailField.getText().trim(), phoneField.getText().trim());
             dialog.close();
             showInfo("Vartotojas atnauj intas!");
         });
@@ -392,7 +353,7 @@ public class AdminDashboard {
 
         alert.showAndWait().ifPresent(response -> {
             if (response == ButtonType.OK) {
-                userRepository.delete(user);
+                userService.deleteUser(user.getId());
                 loadAllUsers();
                 showInfo("Vartotojas ištrintas!");
             }

@@ -1,0 +1,3 @@
+        // Find driver by user ID (Driver extends User, same ID)
+        currentDriver = driverRepository.findById(user.getId())
+            .orElseThrow(() -> new RuntimeException("Driver profile not found"));
